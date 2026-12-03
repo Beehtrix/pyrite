@@ -106,7 +106,10 @@ class IndexWorker:
         with self._lock:
             self._threads = [t for t in self._threads if t.is_alive()]
             self._threads.append(thread)
-        thread.start()
+            # Start before releasing the lock: a registered thread that has
+            # not started yet reports is_alive() False and would be pruned
+            # by a concurrent submit, then escape wait_for_idle().
+            thread.start()
         return job_id
 
     def submit_rebuild(self, kb_name: str) -> str:
@@ -132,7 +135,10 @@ class IndexWorker:
         with self._lock:
             self._threads = [t for t in self._threads if t.is_alive()]
             self._threads.append(thread)
-        thread.start()
+            # Start before releasing the lock: a registered thread that has
+            # not started yet reports is_alive() False and would be pruned
+            # by a concurrent submit, then escape wait_for_idle().
+            thread.start()
         return job_id
 
     def get_job(self, job_id: str) -> dict | None:
