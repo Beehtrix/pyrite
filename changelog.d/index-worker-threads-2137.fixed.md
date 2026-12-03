@@ -1,0 +1,1 @@
+- `IndexWorker` no longer keeps every finished background thread for the life of the process. `submit_sync` and `submit_rebuild` drop threads that have exited before tracking a new one, so a long-running server's thread list holds only running jobs, and `wait_for_idle` still waits for those (#2137).

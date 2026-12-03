@@ -104,6 +104,7 @@ class IndexWorker:
 
         thread = threading.Thread(target=self._run_sync, args=(job_id, kb_name), daemon=True)
         with self._lock:
+            self._threads = [t for t in self._threads if t.is_alive()]
             self._threads.append(thread)
         thread.start()
         return job_id
@@ -129,6 +130,7 @@ class IndexWorker:
 
         thread = threading.Thread(target=self._run_rebuild, args=(job_id, kb_name), daemon=True)
         with self._lock:
+            self._threads = [t for t in self._threads if t.is_alive()]
             self._threads.append(thread)
         thread.start()
         return job_id

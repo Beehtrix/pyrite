@@ -156,6 +156,24 @@ class TestThreadCleanup:
             f"returns; got status={job['status']!r}"
         )
 
+    def test_finished_threads_are_dropped_on_submit(self, worker, gated_sync):
+        """The thread list must not keep every finished job's Thread for
+        the life of the process (#2137)."""
+        _entered, gate, released = gated_sync
+        gate.set()
+        for kb in ("kb-a", "kb-b", "kb-c"):
+            worker.submit_sync(kb_name=kb)
+        worker.wait_for_idle(timeout=5)
+        assert released.is_set()
+
+        worker.submit_sync(kb_name="kb-d")
+
+        with worker._lock:
+            tracked = list(worker._threads)
+        # Only the thread just submitted may be tracked; the three finished
+        # ones were pruned.
+        assert len(tracked) == 1
+
 
 class TestConcurrency:
     """Duplicate job prevention."""
