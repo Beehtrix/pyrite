@@ -229,6 +229,10 @@ def repo_list_extended(
             # Fall back to config-based listing
             config = load_config()
             if not config.repositories:
+                formatted = _format_output({"repos": repos}, output_format)
+                if formatted is not None:
+                    typer.echo(formatted)
+                    return
                 console.print("[yellow]No repositories configured.[/yellow]")
                 console.print("Subscribe with: pyrite repo subscribe <url>")
                 return

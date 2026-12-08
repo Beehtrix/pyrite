@@ -115,14 +115,19 @@ def kb_list(
                     # operator's own process (ADR-0052 N3).
                     kb["error_detail"] = outside_text(exc.__cause__)
 
-        if not kbs:
-            console.print("[yellow]No knowledge bases configured.[/yellow]")
-            console.print("Add a KB with: pyrite kb add <path> --name <name>")
-            return
-
         formatted = _format_output({"kbs": kbs}, output_format)
         if formatted is not None:
             typer.echo(formatted)
+            return
+
+        if not kbs:
+            # A filter that matched nothing is not the same as no KB at all:
+            # the sentence names the filter (#2260).
+            if kb_type:
+                console.print(f"[yellow]No KBs of type '{kb_type}'.[/yellow]")
+            else:
+                console.print("[yellow]No knowledge bases configured.[/yellow]")
+                console.print("Add a KB with: pyrite kb add <path> --name <name>")
             return
 
         table = Table(title="Knowledge Bases")
@@ -240,10 +245,6 @@ def kb_discover(
     search_paths = [search_path] if search_path else [Path.cwd()]
     discovered = auto_discover_kbs(search_paths)
 
-    if not discovered:
-        console.print("[yellow]No KB configurations found.[/yellow]")
-        return
-
     # "Already registered" means this machine's registry holds the name: its
     # config.yaml or its index's KB table, where `discover --add` and `kb add`
     # register. load_config() reads only the file, so a second `discover --add`
@@ -310,6 +311,11 @@ def kb_discover(
     formatted = _format_output(data, output_format)
     if formatted is not None:
         typer.echo(formatted)
+        _exit_if_not_indexed(not_indexed)
+        return
+
+    if not discovered:
+        console.print("[yellow]No KB configurations found.[/yellow]")
         _exit_if_not_indexed(not_indexed)
         return
 
